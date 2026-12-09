@@ -5,13 +5,14 @@ description: "Build, keep and use a project's ubiquitous language in docs/lexico
 
 # Ubiquitous Language
 
-A ubiquitous language is the set of words a team uses for its domain on calls, in plans and docs, and in code. This
-skill writes it down as a lexicon: the words grouped by bounded context, each with a one-sentence definition. You
-research and propose words. People agree them.
+A [ubiquitous language](references/ubiquitous-language.md) is the set of words a team uses for its domain on calls,
+in plans and docs, and in code. This skill writes it down as a lexicon: the words grouped by bounded context, each with
+a one-sentence definition. You research and propose words. People agree them.
 
-A bounded context is the boundary within which each word has one meaning. Inside a context, one word means one thing
-and one thing has one word. Across contexts, the same word can mean different things: "lead" might be an interested
-customer in Sales and only a status in Rentals. That is what contexts are for, not a defect to fix.
+A [bounded context](references/bounded-context.md) is the boundary within which each word has one meaning. Inside a
+context, one word means one thing and one thing has one word. Across contexts, the same word can mean different things:
+"lead" might be an interested customer in Sales and only a status in Rentals. That is what contexts are for, not a
+defect to fix.
 
 ## Format
 
@@ -41,8 +42,8 @@ One paragraph on what this context covers, and what belongs in the context next 
 - Put the other words people use into the definition: "you may also see …".
 - Mark a word that is no longer used, but still turns up in old records or code, as `(legacy)`.
 - A word that means different things in two contexts gets its own entry in each, not an alias.
-- Keep the file to words. Context maps, where each word lives in the code, and DDD reference notes go in other files
-  that the lexicon links to.
+- Keep the file to words. A [context map](references/context-map.md), where each word lives in the code, and DDD
+  reference notes go in other files that the lexicon links to.
 
 ## 1. Start
 
@@ -50,7 +51,9 @@ One paragraph on what this context covers, and what belongs in the context next 
    co-authors, and whether to commit after each agreed term.
 2. Propose the bounded contexts before any terms. Search deeply: code modules, database tables, UI navigation and
    labels, help docs, feature files, and the wiki or tickets if you can reach them. Expect four to eight to begin
-   with. For each, give a name and one sentence on its scope, and say where the sources disagree.
+   with. For each, give a name and one sentence on its scope, and say where the sources disagree. Leave out machinery
+   such as edit locks or analytics plumbing: it has no domain language of its own
+   ([domain-and-subdomains.md](references/domain-and-subdomains.md)).
 3. The person names the contexts. The users' word beats the code's.
 4. Write the file with just the context headings and their paragraphs, and show it.
 
@@ -71,8 +74,8 @@ When the person can't answer and a domain expert can, write the question under t
 recommendation. Then help the person ask that expert, for example in a short PR comment that lists only what needs
 their review.
 
-When a modelling question comes up, such as whether two contexts should be one, answer from the DDD literature below
-and say which advice you are using.
+When a modelling question comes up, such as whether two contexts should be one, answer from the references below and say
+which advice you are using.
 
 When the first contexts are done, offer to add a short rule to the project's `AGENTS.md` that points agents at the
 lexicon.
@@ -81,6 +84,8 @@ lexicon.
 
 - Before you name a domain concept in a plan, doc, ticket, code name or UI label, look it up in the lexicon. Use the
   meaning from the context you're working in.
+- At a boundary between two contexts, use each side's word and say you are translating. In code, that translation
+  belongs in an [anti-corruption layer](references/anti-corruption-layer.md).
 - If the word you searched appears after "you may also see", use the entry's term. If it is under Do not use, use what
   the entry says instead.
 - If there is no entry, you are either inventing language or you've found a gap. Look for a word the project already
@@ -101,15 +106,25 @@ When asked how well the code speaks the language, work one context at a time and
 
 - code names that differ from the lexicon's term, such as a class called `Customer` where the context says Guest;
 - implementation words in domain code, labels or feature files, such as "record", "row" or "payload";
+- another system's words that have leaked past the layer that should translate them;
 - generic words, such as "item" or "data", where the context has a term;
 - concepts people name in conversation or feature files that have no name in the code, or no lexicon entry.
 
 Report what you find, or record it in a separate document, not the lexicon. Turn missing words into proposed entries
 or Open Questions. Don't rename anything unless asked.
 
-## Sources
+## References
 
-- Eric Evans, *Domain-Driven Design Reference* (2015): ubiquitous language, bounded context, context map.
-- Vaughn Vernon, *Implementing Domain-Driven Design* (2013): bounded contexts and context maps, with examples.
-- Martin Fowler, [UbiquitousLanguage](https://martinfowler.com/bliki/UbiquitousLanguage.html) and
-  [BoundedContext](https://martinfowler.com/bliki/BoundedContext.html).
+Read these when a DDD idea comes up, or to answer a modelling question. Each cites its sources: Evans's
+*Domain-Driven Design Reference*, Vernon's *Implementing Domain-Driven Design*, Fowler and others.
+
+- [ubiquitous-language.md](references/ubiquitous-language.md): what a ubiquitous language is, the day-to-day practice,
+  and why agents need to be pointed at it.
+- [bounded-context.md](references/bounded-context.md): why one word can mean two things, and how contexts differ from
+  subdomains. Read it before proposing contexts.
+- [domain-and-subdomains.md](references/domain-and-subdomains.md): core, supporting and generic subdomains, and code
+  that is machinery rather than domain.
+- [context-map.md](references/context-map.md): how contexts relate (upstream and downstream, shared kernel,
+  conformist, big ball of mud and the rest). Read it before drawing a map.
+- [anti-corruption-layer.md](references/anti-corruption-layer.md): translating at a boundary, and renaming as legacy
+  code is ported.
