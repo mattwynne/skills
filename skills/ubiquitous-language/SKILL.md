@@ -1,305 +1,115 @@
 ---
 name: ubiquitous-language
-description: Use when evaluating the ubiquitous language in a codebase - produces a glossary of domain terms with references and commentary on inconsistencies, awkward names, or overlapping concepts
+description: "Build, keep and use a project's ubiquitous language in docs/lexicon.md, agreed with people one term at a time and grouped by bounded context. Use when starting a lexicon, glossary or ubiquitous language; when adding, defining or renaming a domain term; when unsure what to call a domain concept in a plan, doc, code name or UI label; for 'what do we call X'; or to check a codebase's names against the domain language."
 ---
 
-# Ubiquitous Language Review
+# Ubiquitous Language
 
-## Overview
+A ubiquitous language is the set of words a team uses for its domain on calls, in plans and docs, and in code. This
+skill writes it down as a lexicon: the words grouped by bounded context, each with a one-sentence definition. You
+research and propose words. People agree them.
 
-The ubiquitous language is the shared vocabulary a team uses
-for domain concepts — in conversation, code, tests, and docs.
-When the language is consistent, the code communicates clearly.
-When it drifts, misunderstandings hide in plain sight.
+A bounded context is the boundary within which each word has one meaning. Inside a context, one word means one thing
+and one thing has one word. Across contexts, the same word can mean different things: "lead" might be an interested
+customer in Sales and only a status in Rentals. That is what contexts are for, not a defect to fix.
 
-This skill produces a `docs/terms.md` glossary and a
-commentary on the health of the language.
-
-## When to Use
-
-- Onboarding to a codebase — to understand the domain
-- After significant refactoring or feature work
-- When naming debates keep recurring
-- When new team members are confused by terms
-- Periodically, as a hygiene check
-
-## Process
-
-### 1. Harvest Terms
-
-Scan the codebase for domain terms. Focus on these layers,
-in order of authority:
-
-| Layer | Where to look | Why |
-|-------|--------------|-----|
-| **Domain model** | Domain types, enums, enum variants, struct fields, constants, naming conventions, validation rules | The core vocabulary — highest authority |
-| **Events** | Event types and their payloads | Capture what happened in domain language |
-| **Commands / Use cases** | Application layer, command handler | The verbs — what users can do |
-| **CLI surface** | CLI commands, flags, help text | How users encounter the language |
-| **Feature files** | See detailed guidance below | The richest source of natural-language domain terms |
-| **Other tests** | Unit test names, integration test names | How developers talk about behaviour |
-| **Documentation** | README, ADRs, design docs | How the team explains the system |
-
-#### Reading Feature Files
-
-Feature files deserve special attention. They are
-scenarios written in natural language — the closest thing
-to how the team *talks* about the domain. Read them
-carefully, extracting terms from:
-
-- **Rule names** — these state business rules and often
-  name domain distinctions that have no type in the code.
-  A rule like "reserved fields cannot be overwritten"
-  reveals the concept "reserved field" even though the code
-  only has constants and a validation function.
-- **Scenario names** — name specific instances and may
-  reveal subcategories of a concept.
-- **Given/When/Then step phrasing** — the steps *are* the
-  ubiquitous language in sentence form. Terms that appear
-  in steps but have no type in the code are candidates for
-  missing abstractions.
-- **Feature-level descriptions** — often name high-level
-  concepts or provide context for why a group of rules
-  exists.
-
-Also ask: "For each noun in the glossary, are there named
-subcategories?" Many domain concepts have subtypes that
-aren't in the type system but live in conventions,
-validation rules, or feature file Rules. "Reserved field"
-vs "custom field" is a classification *within* the Field
-concept. These boundaries matter.
-
-Look for "negative space" terms — concepts the team uses
-in conversation that have no name in the code. If a
-feature file says "reserved fields" but the code has no
-`ReservedField` type or even a comment using that phrase,
-that's a gap worth flagging.
-
-#### Judging Feature File Quality
-
-Feature files should use **declarative** style — they
-describe *what* the system does using domain language, not
-*how* the user interacts with the UI or implementation.
-
-**Declarative** (good): Steps express business intent.
-
-```gherkin
-Given an order "A123" has been dispatched
-When I archive dispatched orders
-Then order "A123" should be archived
-```
-
-**Imperative** (bad): Steps spell out mechanics.
-
-```gherkin
-Given I run "orders create A123"
-And I run "orders dispatch A123"
-When I run "orders archive --dispatched"
-Then I run "orders list" and the output does not contain
-  "A123"
-```
-
-Signs of imperative Gherkin:
-
-| Smell | What it looks like | Why it's bad |
-|-------|--------------------|-------------|
-| **Shell commands in steps** | `When I run "orders create ..."` | Steps are coupled to CLI implementation, not domain |
-| **Output parsing** | `Then the output contains "..."` | Tests the rendering, not the behaviour |
-| **Multi-step mechanics** | Many steps to set up one domain state | Business rule is buried in noise |
-| **UI/CLI navigation** | "I type", "I press", "I see" | Not domain language |
-| **No domain nouns** | Steps use generic terms like "output", "command", "result" | The ubiquitous language is absent |
-
-When reviewing feature files for this glossary, flag:
-
-- Steps that use implementation language instead of domain
-  language — these are missed opportunities to exercise
-  the ubiquitous language.
-- Rules or scenarios that reveal domain concepts not
-  reflected in the code's type system.
-- Steps that could name a domain concept but instead
-  describe a mechanism.
-
-The test is: **"Would this wording need to change if the
-implementation changed?"** If yes, the step is imperative
-and the domain language is being bypassed.
-
-Separate nouns and verbs. Domain nouns are the things the
-system talks about. Domain verbs are the operations
-performed on them. This separation matters because nouns
-tend to have multiple representations (structs, views,
-snapshots) while verbs tend to have multiple expressions
-(CLI commands, use cases, events).
-
-For each term, record:
-- **Term**: The canonical name
-- **Definition**: What it means in this domain (one sentence)
-- **References**: Where it appears (files, with line numbers
-  for definitions; just filenames for usage)
-- **Aliases**: Any synonyms or variations found
-
-### 2. Identify Issues
-
-Look for these specific problems:
-
-#### Synonyms
-Different words for the same concept. Example: "customer" in
-docs but "account holder" in code. Pick one. Synonyms cause people to
-wonder whether the two words mean subtly different things.
-
-#### Homonyms
-Same word meaning different things in different contexts.
-Example: "state" meaning both "order lifecycle state" and
-"application state". Flag these even if the context usually
-disambiguates — they trip up newcomers.
-
-#### Technical Leak
-Implementation terms in the domain layer. The domain model
-should speak the language of the problem, not the solution.
-Examples: "aggregate" in a CLI message, "projection" in a
-feature file, "store" where "repository" or a domain term
-would be clearer.
-
-#### Awkward Names
-Terms that don't convey their meaning without explanation.
-A name is awkward if you'd need a comment or a conversation
-to understand it. Abbreviations, inside jokes, and legacy
-names that no longer match the concept all qualify.
-
-#### Missing Terms
-Places where the code uses generic language ("item", "thing",
-"data", "info") instead of a domain-specific term. Also
-look for concepts that exist in conversation but have no
-name in the code.
-
-#### Inconsistent Granularity
-Some terms are very specific while related terms are vague.
-Example: detailed lifecycle states (`todo`, `wip`, `done`)
-alongside a vague `update` event that covers many things.
-
-#### Imperative Steps in Feature Files
-Gherkin steps that describe *how* (shell commands, output
-parsing, UI mechanics) instead of *what* (domain operations
-and outcomes). Imperative steps bypass the ubiquitous
-language — they test the implementation without exercising
-the vocabulary. Flag specific steps and suggest declarative
-rewrites using domain terms.
-
-### 3. Inventory Every Name Honestly
-
-For each domain concept, list **every type, struct, enum,
-or alias** in the code that represents it. Do not gloss
-over the fact that one concept may have multiple
-representations. Name each one, say where it lives, explain
-why it exists, and note what it relates to.
-
-For example, if the concept "Yak" appears as `YakView`,
-`YakEntry`, `YakSnapshot`, `YakTreeNode`, and `YakChildView`,
-list all five. Explain: `YakView` is the read-model DTO,
-`YakEntry` is the aggregate's internal state, `YakSnapshot`
-is used for compaction, etc. This is the inventory — no
-smoothing over, no "the code calls this a Yak".
-
-Ask for each representation:
-- Why does this one exist separately?
-- What would break if it were merged with another?
-- Does its name communicate its role clearly?
-- Could a newcomer tell it apart from the others?
-
-### 4. Write the Glossary
-
-Create or update `docs/terms.md` with this structure:
+## Format
 
 ```markdown
-# Ubiquitous Language — Glossary
+One paragraph: what this file is, and how to look a word up or propose one.
 
-> This glossary defines the shared vocabulary for this
-> project. When naming things in code, tests, CLI, or
-> docs, use these terms consistently.
->
-> Last reviewed: YYYY-MM-DD
+# Context name
 
-## Nouns
+One paragraph on what this context covers, and what belongs in the context next door.
 
-### Term Name
+- **Term**: one-sentence definition; you may also see other-word.
+- **Old term** (legacy): one-sentence definition.
 
-Definition in one sentence.
+## Do not use
 
-**Representations in code:**
+- **Word**: why, and what to say instead.
 
-| Type | File | Role |
-|------|------|------|
-| `TypeName` | `path/to/file.rs:42` | Why this one exists |
-| `OtherType` | `path/to/other.rs:10` | Why this one exists |
+## Open Questions
 
-- **Used in**: `features/foo.feature`, `docs/bar.md`
-- **Related to**: Other Term, Another Term
-- **Aliases**: (list any synonyms — flag if problematic)
-
-## Verbs
-
-### Term Name
-
-Definition in one sentence.
-
-| Expression | Where | Form |
-|------------|-------|------|
-| `orders command` | CLI | User-facing command |
-| `UseCaseName` | `src/application/file.rs:1` | Use case |
-| `EventName` | `src/domain/event.rs:14` | Domain event |
-
-- **Used in**: `features/foo.feature`
-- **Related to**: Other Term
-
-## Commentary
-
-### Strengths
-What the codebase does well with its language.
-
-### Issues Found
-
-#### Issue Title
-- **Type**: Synonym / Homonym / Technical Leak / Awkward
-  Name / Missing Term / Inconsistent Granularity
-- **Where**: files and lines
-- **Problem**: what's wrong
-- **Suggestion**: how to fix it
+- What isn't agreed yet, with your recommendation.
 ```
 
-### 5. Review Criteria
+- Each bounded context is an h1. There is no title heading.
+- Terms come first, then Do not use, then Open Questions. Leave out an empty section.
+- Define every entity, not every property. A key property, such as a status or type, gets at most one sentence that
+  lists its values.
+- Put the other words people use into the definition: "you may also see …".
+- Mark a word that is no longer used, but still turns up in old records or code, as `(legacy)`.
+- A word that means different things in two contexts gets its own entry in each, not an alias.
+- Keep the file to words. Context maps, where each word lives in the code, and DDD reference notes go in other files
+  that the lexicon links to.
 
-A healthy ubiquitous language has these properties:
+## 1. Start
 
-| Property | Check |
-|----------|-------|
-| **One term per concept** | No synonyms |
-| **One concept per term** | No homonyms |
-| **Domain speaks for itself** | No technical leak |
-| **Self-documenting** | No awkward names |
-| **Complete** | No missing terms |
-| **Consistent depth** | No granularity gaps |
-| **Aligned across layers** | Same words in code, CLI, tests, docs |
-| **Declarative tests** | Feature files use domain language, not implementation mechanics |
+1. Agree the setup with the person: where the file lives (default `docs/lexicon.md`), who else should be credited as
+   co-authors, and whether to commit after each agreed term.
+2. Propose the bounded contexts before any terms. Search deeply: code modules, database tables, UI navigation and
+   labels, help docs, feature files, and the wiki or tickets if you can reach them. Expect four to eight to begin
+   with. For each, give a name and one sentence on its scope, and say where the sources disagree.
+3. The person names the contexts. The users' word beats the code's.
+4. Write the file with just the context headings and their paragraphs, and show it.
 
-## What This Skill Does NOT Do
+## 2. Grow it, one term at a time
 
-- It does not rename anything. It produces a glossary and
-  commentary. Renaming is a separate decision.
-- It does not judge architectural choices. "Event sourcing"
-  is a valid implementation term in infrastructure — the
-  issue is only when it leaks into domain language.
-- It does not require perfection. Every codebase has some
-  inconsistency. The goal is awareness, not zero issues.
+1. Pick the next term in a context. Find out how the code, UI labels, help docs, feature files and wiki use it, and
+   what other words people use for it. The rules and steps in feature files are often the closest thing to how people
+   talk.
+2. Propose a short entry: the term, its definition, other words seen, and any word to avoid. When there is a choice,
+   recommend one. Keep proposals short.
+3. Refine it with the person until they agree.
+4. Update the file, commit if agreed (one commit per term), and show the updated file.
+5. Repeat.
+
+The person decides which synonym wins, what a context is called, and what goes under Do not use.
+
+When the person can't answer and a domain expert can, write the question under the context's Open Questions with your
+recommendation. Then help the person ask that expert, for example in a short PR comment that lists only what needs
+their review.
+
+When a modelling question comes up, such as whether two contexts should be one, answer from the DDD literature below
+and say which advice you are using.
+
+When the first contexts are done, offer to add a short rule to the project's `AGENTS.md` that points agents at the
+lexicon.
+
+## 3. Use it
+
+- Before you name a domain concept in a plan, doc, ticket, code name or UI label, look it up in the lexicon. Use the
+  meaning from the context you're working in.
+- If the word you searched appears after "you may also see", use the entry's term. If it is under Do not use, use what
+  the entry says instead.
+- If there is no entry, you are either inventing language or you've found a gap. Look for a word the project already
+  uses in its UI, docs or code. If you can't find one, reword with words the lexicon has, or propose an entry. Never
+  coin a word silently.
+- Never put an unagreed word into anything hard to rename: a table or column, an API field, a setting, an analytics
+  event or a label customers see. Ask first. If there is nobody to ask, use the closest lexicon word and list the gap
+  in your report.
+- A change to a word is a change to the model. Say which code names now disagree, but don't rename code in the same
+  change unless asked.
+
+When you looked words up during other work, end your report with
+`Lexicon gaps: <word> (<context>): <what you did>; …` or `Lexicon gaps: none`.
+
+## 4. Check the code against it
+
+When asked how well the code speaks the language, work one context at a time and list:
+
+- code names that differ from the lexicon's term, such as a class called `Customer` where the context says Guest;
+- implementation words in domain code, labels or feature files, such as "record", "row" or "payload";
+- generic words, such as "item" or "data", where the context has a term;
+- concepts people name in conversation or feature files that have no name in the code, or no lexicon entry.
+
+Report what you find, or record it in a separate document, not the lexicon. Turn missing words into proposed entries
+or Open Questions. Don't rename anything unless asked.
 
 ## Sources
 
-- Eric Evans: "Domain-Driven Design" (2003), Chapter 2
-- Vaughn Vernon: "Implementing Domain-Driven Design" (2013)
-- Alberto Brandolini: "Introducing EventStorming" — the
-  shared language emerges from collaborative modelling
-- "Declarative vs Imperative Gherkin Scenarios"
-  (itsadeliverything.com) — why steps should express
-  business intent, not implementation mechanics
-- Cucumber docs: "Writing Better Gherkin"
-  (cucumber.io/docs/bdd/better-gherkin/) — the litmus
-  test: "will this wording need to change if the
-  implementation does?"
+- Eric Evans, *Domain-Driven Design Reference* (2015): ubiquitous language, bounded context, context map.
+- Vaughn Vernon, *Implementing Domain-Driven Design* (2013): bounded contexts and context maps, with examples.
+- Martin Fowler, [UbiquitousLanguage](https://martinfowler.com/bliki/UbiquitousLanguage.html) and
+  [BoundedContext](https://martinfowler.com/bliki/BoundedContext.html).

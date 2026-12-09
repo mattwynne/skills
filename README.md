@@ -13,7 +13,7 @@ Reusable instructions for coding agents, covering testing, design, workflow impr
 | [simplify](skills/simplify/SKILL.md) | Review code or writing changes to remove unnecessary complexity, duplication, or words. |
 | [bdd-discovery](skills/bdd-discovery/SKILL.md) | Explore behaviour, rules, examples, open questions, and scope before writing Gherkin scenarios. |
 | [bdd-formulation](skills/bdd-formulation/SKILL.md) | Write or review Gherkin scenarios that document how the software should behave. |
-| [ubiquitous-language](skills/ubiquitous-language/SKILL.md) | Review the terms a codebase uses for its domain and produce a glossary. |
+| [ubiquitous-language](skills/ubiquitous-language/SKILL.md) | Agree the words for your domain with the people who use them, one term at a time, grouped by bounded context. |
 | [exploratory-testing](skills/exploratory-testing/SKILL.md) | Explore the software with a clear testing goal and report what you find. |
 | [writing-tests](skills/writing-tests/SKILL.md) | Choose useful test coverage and keep feedback fast by isolating decisions from external machinery. |
 | [distill-design-heuristics](skills/distill-design-heuristics/SKILL.md) | Turn a team's real design decisions into practical guidelines for future work. |
