@@ -14,6 +14,8 @@ Reusable instructions for coding agents, covering testing, design, workflow impr
 | [bdd-discovery](skills/bdd-discovery/SKILL.md) | Explore behaviour, rules, examples, open questions, and scope before writing Gherkin scenarios. |
 | [bdd-formulation](skills/bdd-formulation/SKILL.md) | Write or review Gherkin scenarios that document how the software should behave. |
 | [ubiquitous-language](skills/ubiquitous-language/SKILL.md) | Agree the words for your domain with the people who use them, one term at a time, grouped by bounded context. |
+| [context-map](skills/context-map/SKILL.md) | Draw a hand-drawn map of how a project's bounded contexts depend on each other. Install it with `sketch`. |
+| [sketch](skills/sketch/SKILL.md) | Draw diagrams as hand-drawn SVG sketches from a small JSON file, so anyone can redraw them later in the same style. |
 | [exploratory-testing](skills/exploratory-testing/SKILL.md) | Explore the software with a clear testing goal and report what you find. |
 | [writing-tests](skills/writing-tests/SKILL.md) | Choose useful test coverage and keep feedback fast by isolating decisions from external machinery. |
 | [distill-design-heuristics](skills/distill-design-heuristics/SKILL.md) | Turn a team's real design decisions into practical guidelines for future work. |
