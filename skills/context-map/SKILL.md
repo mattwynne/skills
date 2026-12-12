@@ -63,18 +63,27 @@ lexicon's opening paragraph rather than putting it in the lexicon.
 
 ## Notation
 
-By default each pattern has its own colour, and one-way relationships have an arrow pointing upstream, explained in
-the key. For readers who know DDD's formal notation, set `"notation": "formal"` to draw it as the DDD Crew's
-[context mapping cheat sheet](https://github.com/ddd-crew/context-mapping) does:
+`notation` sets how the lines show two things, each on its own:
 
-- plain ink lines, with U and D at the upstream and downstream ends;
-- the pattern's tag at the end it belongs to: ACL and CF boxed at the downstream end, OHS + PL boxed at the upstream
-  end, CUS and SUP at the customer and supplier ends;
-- SK boxed, and Partnership written out, in the middle of the line, with no U or D;
-- a key that explains each tag the map uses.
+```json
+"notation": { "direction": "arrows", "patterns": "tags" }
+```
 
-The labels place themselves beside each line. If one collides with something, set `"flip": true` on that
-relationship to move its labels to the other side of the line, or move a shape.
+| Setting | Options | Shows |
+| --- | --- | --- |
+| `direction` | `arrows` (the default), `letters`, `none` | which way each one-way relationship points: an arrowhead at the upstream end, or U and D at the ends |
+| `patterns` | `colours` (the default), `tags`, `both` | which pattern each relationship is: a colour and line style, the pattern's tag, or both |
+
+The tags follow the DDD Crew's [context mapping cheat sheet](https://github.com/ddd-crew/context-mapping): ACL and CF
+boxed at the downstream end, OHS + PL boxed at the upstream end, CUS and SUP at the customer and supplier ends, and
+SK boxed or Partnership written out in the middle of the line. The key explains whatever the map shows.
+
+Two shortcuts name common combinations: `"colour"` is arrows with colours, which is also what you get with no
+`notation` at all, and `"formal"` is letters with tags, as the cheat sheet draws it. A setting you leave out takes
+its default.
+
+Labels place themselves beside each line. If one collides with something, set `"flip": true` on that relationship to
+move its labels to the other side of the line, or move a shape.
 
 ## Choosing the pattern
 

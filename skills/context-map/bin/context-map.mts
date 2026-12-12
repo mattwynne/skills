@@ -63,8 +63,43 @@ export interface Relationship {
     flip?: boolean;
 }
 
-export type Notation = 'colour' | 'formal';
-const NOTATIONS: Notation[] = ['colour', 'formal'];
+// How a map shows which way each relationship points, and which pattern it is. `colour` and `formal` are shortcuts for
+// two combinations; a partial object takes the rest from `colour`.
+export type Direction = 'arrows' | 'letters' | 'none';
+export type PatternLook = 'colours' | 'tags' | 'both';
+export interface Settings {
+    direction: Direction;
+    patterns: PatternLook;
+}
+export type Notation = 'colour' | 'formal' | Partial<Settings>;
+const DIRECTIONS: Direction[] = ['arrows', 'letters', 'none'];
+const LOOKS: PatternLook[] = ['colours', 'tags', 'both'];
+export const PRESETS: Record<'colour' | 'formal', Settings> = {
+    colour: { direction: 'arrows', patterns: 'colours' },
+    formal: { direction: 'letters', patterns: 'tags' }
+};
+
+export function settings(notation?: Notation): Settings {
+    if (notation === undefined) return PRESETS.colour;
+    if (typeof notation === 'string') return PRESETS[notation];
+    return { ...PRESETS.colour, ...notation };
+}
+
+function notation_errors(notation: unknown): string[] {
+    if (notation === undefined) return [];
+    const usage = 'notation must be colour, formal, or an object with direction and patterns';
+    if (typeof notation === 'string') return notation in PRESETS ? [] : [usage];
+    if (typeof notation !== 'object' || notation === null || Array.isArray(notation)) return [usage];
+    const errors = Object.keys(notation)
+        .filter((k) => !['direction', 'patterns'].includes(k))
+        .map((k) => `notation: ${k} is not a setting; use direction or patterns`);
+    const { direction, patterns } = notation as Partial<Settings>;
+    if (direction !== undefined && !DIRECTIONS.includes(direction))
+        errors.push(`notation: direction must be one of ${DIRECTIONS.join(', ')}`);
+    if (patterns !== undefined && !LOOKS.includes(patterns))
+        errors.push(`notation: patterns must be one of ${LOOKS.join(', ')}`);
+    return errors;
+}
 
 export interface MapData {
     title: string;
@@ -185,10 +220,12 @@ function halfway(points: Point[]): [Point, Point] {
     return [points[0], [1, 0]];
 }
 
-// At each end, U or D goes on one side of the line and the pattern's tag on the other. Sides are measured from the
-// downstream end, so the two letters sit on the same side of the line; `flip` swaps every label to the other side.
-function formal_labels(r: Relationship, points: Point[], from: Ellipse, to: Ellipse): Note[] {
-    const { down, up, mid, boxed = false } = FORMAL[r.pattern];
+// The labels a relationship's line carries: U and D with letters, and its pattern's tags with tags. At each end, U or
+// D goes on one side of the line and the tag on the other. Sides are measured from the downstream end, so the two
+// letters sit on the same side of the line; `flip` swaps every label to the other side.
+function labels(r: Relationship, points: Point[], from: Ellipse, to: Ellipse, look: Settings): Note[] {
+    const letters = look.direction === 'letters';
+    const { down, up, mid, boxed = false } = look.patterns === 'colours' ? {} : FORMAL[r.pattern];
     const side: 1 | -1 = r.flip ? -1 : 1;
     const other = (s: 1 | -1): 1 | -1 => (s === 1 ? -1 : 1);
     const last = points.length - 1;
@@ -196,9 +233,9 @@ function formal_labels(r: Relationship, points: Point[], from: Ellipse, to: Elli
     if (!two_way(r.pattern)) {
         const d_down = unit(points[0], points[1]);
         const d_up = unit(points[last], points[last - 1]);
-        notes.push(at_end(points[0], d_down, side, 'D', false, from));
+        if (letters) notes.push(at_end(points[0], d_down, side, 'D', false, from));
         if (down) notes.push(at_end(points[0], d_down, other(side), down, boxed, from));
-        notes.push(at_end(points[last], d_up, other(side), 'U', false, to));
+        if (letters) notes.push(at_end(points[last], d_up, other(side), 'U', false, to));
         if (up) notes.push(at_end(points[last], d_up, side, up, boxed, to));
     }
     if (mid) {
@@ -216,11 +253,29 @@ const MEANINGS: [Pattern, string, string][] = [
     ['shared-kernel', 'SK', 'shared kernel']
 ];
 
-function formal_key(data: MapData): KeyItem[] {
-    const used = new Set(data.relationships.map((r) => r.pattern));
+// The key explains what the lines show: U and D or an upstream arrow, then each pattern's colour, tag, or colour and
+// tag together.
+function pattern_key(data: MapData, look: Settings): KeyItem[] {
+    const used = (Object.keys(PATTERNS) as Pattern[]).filter((p) => data.relationships.some((r) => r.pattern === p));
+    const one_way = used.some((p) => !two_way(p));
     const items: KeyItem[] = [];
-    if (data.relationships.some((r) => !two_way(r.pattern))) items.push({ tag: 'U / D', label: 'upstream / downstream' });
-    for (const [p, tag, label] of MEANINGS) if (used.has(p)) items.push({ tag, label, boxed: FORMAL[p].boxed });
+    if (look.direction === 'letters' && one_way) items.push({ tag: 'U / D', label: 'upstream / downstream' });
+    if (look.patterns === 'tags') {
+        if (look.direction === 'arrows' && one_way)
+            items.push({ label: PATTERNS['upstream-downstream'].key, color: INK, arrow: 'end' });
+        for (const [p, tag, label] of MEANINGS) if (used.includes(p)) items.push({ tag, label, boxed: FORMAL[p].boxed });
+        return items;
+    }
+    for (const p of used) {
+        if (p === 'upstream-downstream' && look.direction !== 'arrows') continue;
+        const tag = MEANINGS.find(([q]) => q === p)?.[1];
+        items.push({
+            label: look.patterns === 'both' && tag ? `${PATTERNS[p].key} (${tag})` : PATTERNS[p].key,
+            color: PATTERNS[p].color,
+            style: PATTERNS[p].style,
+            arrow: look.direction === 'arrows' ? PATTERNS[p].arrow : 'none'
+        });
+    }
     return items;
 }
 
@@ -243,8 +298,7 @@ export function validate_map(data: MapData, lexicon_contexts?: string[]): string
         if (names.has(node.name)) errors.push(`${node.name} is on the map twice`);
         names.add(node.name);
     }
-    if (data.notation !== undefined && !NOTATIONS.includes(data.notation))
-        errors.push(`notation must be one of ${NOTATIONS.join(', ')}`);
+    errors.push(...notation_errors(data.notation));
     for (const c of data.contexts)
         if (c.kind !== undefined && !KINDS.includes(c.kind))
             errors.push(`${c.name}: kind must be one of ${KINDS.join(', ')}`);
@@ -274,18 +328,8 @@ export function validate_map(data: MapData, lexicon_contexts?: string[]): string
 }
 
 export function build_spec(data: MapData): Spec {
-    const formal = data.notation === 'formal';
-    const used = new Set(data.relationships.map((r) => r.pattern));
-    const key: KeyItem[] = formal
-        ? formal_key(data)
-        : (Object.keys(PATTERNS) as Pattern[])
-              .filter((p) => used.has(p))
-              .map((p) => ({
-                  label: PATTERNS[p].key,
-                  color: PATTERNS[p].color,
-                  style: PATTERNS[p].style,
-                  arrow: PATTERNS[p].arrow
-              }));
+    const look = settings(data.notation);
+    const key = pattern_key(data, look);
     if (data.contexts.some((c) => c.kind === 'core')) key.push({ label: 'core subdomain', outline: 'thick' });
     if (data.outside.length)
         key.push({ label: `outside ${data.system ?? 'the system'}`, outline: 'dashed' });
@@ -310,14 +354,18 @@ export function build_spec(data: MapData): Spec {
                 outline: 'dashed' as const
             }))
     ];
+    const tags_only = look.patterns === 'tags';
     const links = data.relationships.map((r) => {
-        const { color, style, arrow } = formal ? { color: INK, style: undefined, arrow: 'none' as const } : PATTERNS[r.pattern];
+        const color = tags_only ? INK : PATTERNS[r.pattern].color;
+        const style = tags_only ? undefined : PATTERNS[r.pattern].style;
+        const arrow = look.direction === 'arrows' ? PATTERNS[r.pattern].arrow : ('none' as const);
         return { from: slug(r.from), to: slug(r.to), via: r.via, color, style, arrow };
     });
     const by_id = new Map(shapes.map((s) => [s.id, s]));
-    const notes = formal
+    const labelled = look.direction === 'letters' || look.patterns !== 'colours';
+    const notes = labelled
         ? data.relationships.flatMap((r, i) =>
-              formal_labels(r, link_points(links[i], by_id), by_id.get(links[i].from)!, by_id.get(links[i].to)!)
+              labels(r, link_points(links[i], by_id), by_id.get(links[i].from)!, by_id.get(links[i].to)!, look)
           )
         : undefined;
     return {

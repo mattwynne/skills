@@ -220,27 +220,30 @@ function shape_rows(shape: Shape): Row[] {
 }
 
 // Where each key item's sample sits: items fill the first column top to bottom, then the next.
+// Rows sit a little further apart when the key has boxed tags, so their boxes don't touch.
 function key_slots(key: Key): { item: KeyItem; x: number; y: number }[] {
     const columns = key.columns ?? 1;
     const per_column = Math.ceil(key.items.length / columns);
+    const row = key.items.some((item) => item.boxed) ? KEY_ROW + 4 : KEY_ROW;
     const top = key.y + (key.title ? KEY_ROW + 2 : 0);
     return key.items.map((item, i) => ({
         item,
         x: key.x + Math.floor(i / per_column) * (key.column_width ?? 300),
-        y: top + (i % per_column) * KEY_ROW
+        y: top + (i % per_column) * row
     }));
 }
 
 // A key item shows a sample of the line or outline it explains, or, with a tag, that short text instead, boxed if
 // the map boxes it. A tag wider than a sample pushes its label along.
 function key_rows(key: Key): Row[] {
-    const rows: Row[] = key_slots(key).flatMap(({ item, x, y }): Row[] => {
+    // Each item is its own owner, so check finds an item that runs into the next column.
+    const rows: Row[] = key_slots(key).flatMap(({ item, x, y }, i): Row[] => {
         if (!item.tag)
-            return [{ text: item.label, x: x + 58, y, size: KEY_SIZE, anchor: 'start', bold: false, faint: false, owner: 'key' }];
+            return [{ text: item.label, x: x + 58, y, size: KEY_SIZE, anchor: 'start', bold: false, faint: false, owner: `key:${i}` }];
         const half = (item.tag.length * KEY_SIZE * CHAR_WIDTH) / 2 + (item.boxed ? BOX_PAD[0] : 0);
         return [
-            { text: item.tag, x: x + 23, y, size: KEY_SIZE, anchor: 'middle', bold: true, faint: false, boxed: item.boxed, owner: 'key' },
-            { text: item.label, x: x + Math.max(58, 23 + half + 10), y, size: KEY_SIZE, anchor: 'start', bold: false, faint: false, owner: 'key' }
+            { text: item.tag, x: x + 23, y, size: KEY_SIZE, anchor: 'middle', bold: true, faint: false, boxed: item.boxed, owner: `key:${i}` },
+            { text: item.label, x: x + Math.max(58, 23 + half + 10), y, size: KEY_SIZE, anchor: 'start', bold: false, faint: false, owner: `key:${i}` }
         ];
     });
     if (key.title)
@@ -252,7 +255,7 @@ function key_rows(key: Key): Row[] {
             anchor: 'start',
             bold: true,
             faint: false,
-            owner: 'key'
+            owner: 'key:title'
         });
     return rows;
 }

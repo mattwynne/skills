@@ -223,3 +223,21 @@ test('a boxed note or key tag gets a pen box, and the box counts when checking f
     assert.deepEqual(check_spec({ ...near, notes: [{ x: 60, y: 78, text: 'ACL' }] }), []);
 });
 
+test('check finds a key item that runs into the next column', () => {
+    const spec: Spec = {
+        width: 600,
+        height: 120,
+        shapes: [{ id: 'a', x: 60, y: 60, rx: 40, ry: 20, label: 'A' }],
+        links: [],
+        key: {
+            x: 140,
+            y: 30,
+            columns: 2,
+            column_width: 150,
+            items: [{ label: 'a label far too long for its column', arrow: 'end' }, { label: 'next', arrow: 'end' }]
+        }
+    };
+    assert.ok(check_spec(spec).includes('"a label far too long for its column" overlaps "next"'));
+    assert.deepEqual(check_spec({ ...spec, key: { ...spec.key!, column_width: 330 } }), []);
+});
+

@@ -181,11 +181,70 @@ test('flip moves a relationship\'s formal labels to the other side of its line',
     assert.ok((above - 100) * (below - 100) < 0, `D should cross the line at y=100: ${above} then ${below}`);
 });
 
+const describe_spec = (map: MapData) => {
+    const spec = build_spec(map);
+    return {
+        links: spec.links.map((l) => `${l.color}${l.style ? ` ${l.style}` : ''} ${l.arrow}`),
+        notes: (spec.notes ?? []).map((n) => `${n.text}${n.boxed ? ' (boxed)' : ''}`),
+        key: spec.key!.items.slice(0, -2).map((i) => `${i.tag ? `[${i.tag}] ` : ''}${i.label}${i.arrow === 'end' ? ' ->' : ''}`)
+    };
+};
+const with_partnership = (notation: MapData['notation']): MapData => {
+    const map = { ...data(), notation };
+    map.relationships.push({ from: 'Beta', to: 'Gamma', pattern: 'partnership', crosses: 'both ways' });
+    return map;
+};
+
+test('arrows with tags: ink lines pointing upstream, labelled with tags but no U or D', () => {
+    assert.deepEqual(describe_spec(with_partnership({ direction: 'arrows', patterns: 'tags' })), {
+        links: ['#2b2b2b end', '#2b2b2b end', '#2b2b2b none'],
+        notes: ['CF (boxed)', 'ACL (boxed)', 'Partnership'],
+        key: ['depends on (arrow points upstream) ->', '[CF] conformist', '[ACL] anticorruption layer']
+    });
+});
+
+test('letters with colours: coloured lines without arrows, and U and D at the ends', () => {
+    assert.deepEqual(describe_spec(with_partnership({ direction: 'letters', patterns: 'colours' })), {
+        links: ['#e69f00 none', '#d55e00 none', '#cc79a7 double none'],
+        notes: ['D', 'U', 'D', 'U'],
+        key: ['[U / D] upstream / downstream', 'conformist', 'anticorruption layer', 'partnership']
+    });
+});
+
+test('both: coloured lines carry tags too, and the key pairs each colour with its tag', () => {
+    assert.deepEqual(describe_spec(with_partnership({ patterns: 'both' })), {
+        links: ['#e69f00 end', '#d55e00 end', '#cc79a7 double none'],
+        notes: ['CF (boxed)', 'ACL (boxed)', 'Partnership'],
+        key: ['conformist (CF) ->', 'anticorruption layer (ACL) ->', 'partnership']
+    });
+});
+
+test('no direction: neither arrows nor letters', () => {
+    const { links, notes } = describe_spec(with_partnership({ direction: 'none', patterns: 'tags' }));
+    assert.deepEqual(links, ['#2b2b2b none', '#2b2b2b none', '#2b2b2b none']);
+    assert.deepEqual(notes, ['CF (boxed)', 'ACL (boxed)', 'Partnership']);
+});
+
+test('the shortcuts are the two combinations they name, and a partial setting takes the rest from colour', () => {
+    assert.deepEqual(describe_spec(with_partnership('colour')), describe_spec(with_partnership({ direction: 'arrows', patterns: 'colours' })));
+    assert.deepEqual(describe_spec(with_partnership('formal')), describe_spec(with_partnership({ direction: 'letters', patterns: 'tags' })));
+    assert.deepEqual(describe_spec(with_partnership({ direction: 'letters' })), describe_spec(with_partnership({ direction: 'letters', patterns: 'colours' })));
+});
+
+test('notation settings must be ones the map knows', () => {
+    const map = { ...data(), notation: { direction: 'sideways', patterns: 'shiny', size: 3 } as never };
+    assert.deepEqual(validate_map(map), [
+        'notation: size is not a setting; use direction or patterns',
+        'notation: direction must be one of arrows, letters, none',
+        'notation: patterns must be one of colours, tags, both'
+    ]);
+});
+
 test('notation and flip must be ones the map knows', () => {
     const map = { ...data(), notation: 'fancy' as never };
     map.relationships[0].flip = 'yes' as never;
     const errors = validate_map(map);
-    assert.ok(errors.includes('notation must be one of colour, formal'));
+    assert.ok(errors.includes('notation must be colour, formal, or an object with direction and patterns'));
     assert.ok(errors.includes('Alpha -> Beta: flip must be true or false'));
 });
 
